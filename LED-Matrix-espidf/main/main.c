@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Boonyakorn Thanpanit
-#include "driver/gptimer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "matrix.h"
@@ -13,6 +12,8 @@ const gpio_num_t MATRIX_SER_PINS[SUBMATRIX_PER_COL][3] = {
 // {MATRIX_SER_PIN_2_R, MATRIX_SER_PIN_2_G, MATRIX_SER_PIN_2_B},
 // {MATRIX_SER_PIN_3_R, MATRIX_SER_PIN_3_G, MATRIX_SER_PIN_3_B},
 // {MATRIX_SER_PIN_4_R, MATRIX_SER_PIN_4_G, MATRIX_SER_PIN_4_B}};
+
+#include "driver/gptimer.h"
 
 static bool RefreshMatrixTask(gptimer_handle_t timer,
                               const gptimer_alarm_event_data_t* edata,
@@ -59,9 +60,13 @@ void app_main() {
       matrix_buffer[row][col][2] = (col * 3) % 256;    // Blue
     }
   }
+#if USE_MATRIX_BITBANG
+  xTaskCreate(RefreshMatrixTask, "RefreshMatrixTask", 4096, NULL, 10, NULL);
+#else
+  MatrixDraw((const uint8_t*** const)matrix_buffer);
+#endif
 
   while (1) {
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
-  // xTaskCreate(RefreshMatrixTask, "RefreshMatrixTask", 4096, NULL, 10, NULL);
 }

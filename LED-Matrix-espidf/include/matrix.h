@@ -35,4 +35,42 @@ void MatrixInit(void);
  *
  */
 void MatrixDraw(const uint8_t*** buffer);
+
+#if USE_MATRIX_ASM
+typedef struct {
+  uint8_t row;
+  uint8_t col;
+} matrix_pixel_coord_t;
+
+typedef union {
+  uint8_t color[3];
+
+  struct {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+  };
+} matrix_pixel_color_t;
+
+/**
+ * @brief Sets the pixel at a particular position to the given color.
+ *
+ * This function takes pixel coordinates set the pixel at that position to the
+ * desired color.
+ *
+ * @param coord The pixel coordinates
+ * @param color The desired pixel color
+ */
+void MatrixSetPixel(matrix_pixel_coord_t coord, matrix_pixel_color_t color);
+
+/**
+ * @brief Clears the screen.
+ *
+ * This function clears the driver's display buffer, turning off all LEDs as a
+ * result. It does not clear the firmware display buffer.
+ */
+void MatrixClearScreen();
+
+#endif  // USE_MATRIX_ASM
+
 #endif  // MATRIX_H_

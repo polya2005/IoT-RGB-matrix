@@ -4,6 +4,8 @@
 #define MATRIX_WIDTH 8
 #define MATRIX_HEIGHT 8
 
+#define MATRIX_BUFFER_SIZE (MATRIX_WIDTH * MATRIX_HEIGHT * 3)
+
 #if USE_MATRIX_BITBANG
 /*
  * Matrix dimensions
@@ -41,5 +43,12 @@
 #define MATRIX_SER_PIN_4_G 19
 #define MATRIX_SER_PIN_4_B 20
 #else
+#define SPI_MISO_PIN 2
+#define SPI_MOSI_PIN 7
+#define SPI_SCLK_PIN 6
+#define SPI_MATRIX_CS_PIN 5
 
+#define MATRIX_SPI_CMD_SET_PIXEL ((uint8_t)1)
+#define MATRIX_SPI_CMD_CLEAR_SCREEN ((uint8_t)2)
+#define MATRIX_SPI_CMD_WRITE_BUFFER ((uint8_t)3)
 #endif  // USE_MATRIX_BITBANG
