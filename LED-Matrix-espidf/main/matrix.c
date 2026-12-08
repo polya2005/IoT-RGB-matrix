@@ -4,10 +4,9 @@
 #include <string.h>
 #include "matrix_const_macros.h"
 
-#include "esp_log.h"
-#include "portmacro.h"
-
 #define LOG_LOCAL_LEVEL ESP_LOG_DEBUG
+#include "esp_log.h"
+
 static const char* TAG = "Matrix";
 
 #if USE_MATRIX_BITBANG
@@ -117,25 +116,6 @@ void MatrixDraw(const uint8_t*** buffer) {
 
 static spi_device_handle_t matrix_spi_handle;
 
-static void MatrixCmd(const uint8_t cmd, bool keep_cs_active) {
-  spi_transaction_t t = {.length = 8, .flags = SPI_TRANS_USE_TXDATA};
-  if (keep_cs_active) t.flags |= SPI_TRANS_CS_KEEP_ACTIVE;
-  t.tx_data[0] = cmd;
-  ESP_ERROR_CHECK(spi_device_acquire_bus(matrix_spi_handle, portMAX_DELAY));
-  ESP_ERROR_CHECK(spi_device_transmit(matrix_spi_handle, &t));
-}
-
-static void MatrixData(const uint8_t* const data, int len,
-                       bool do_release_bus) {
-  if (!len) return;  // exit if no data
-  spi_transaction_t t = {
-      .length = len << 3,
-      .tx_buffer = data,
-  };
-  ESP_ERROR_CHECK(spi_device_transmit(matrix_spi_handle, &t));
-  if (do_release_bus) spi_device_release_bus(matrix_spi_handle);
-}
-
 void MatrixInit(void) {
   spi_bus_config_t buscfg = {
       .miso_io_num = SPI_MISO_PIN,
@@ -163,19 +143,28 @@ void MatrixInit(void) {
 }
 
 void MatrixDraw(const uint8_t*** buffer) {
-  MatrixCmd(MATRIX_SPI_CMD_WRITE_BUFFER, true);
-  MatrixData((const uint8_t*)buffer, MATRIX_BUFFER_SIZE, true);
+  spi_transaction_t t = {.cmd = MATRIX_SPI_CMD_WRITE_BUFFER,
+                         .length = MATRIX_BUFFER_SIZE << 3,
+                         .tx_buffer = (const uint8_t*)buffer};
+  ESP_ERROR_CHECK(spi_device_transmit(matrix_spi_handle, &t));
 }
 
 void MatrixClearScreen() {
-  MatrixCmd(MATRIX_SPI_CMD_CLEAR_SCREEN, false);
+  spi_transaction_t t = {
+      .cmd = MATRIX_SPI_CMD_WRITE_BUFFER,
+      .length = 0,
+  };
+  ESP_ERROR_CHECK(spi_device_transmit(matrix_spi_handle, &t));
 }
 
 void MatrixSetPixel(matrix_pixel_coord_t coord, matrix_pixel_color_t color) {
   uint8_t data[5];
   memcpy(data, &coord, 2);
   memcpy(data + 2, color.color, 3);
-  MatrixCmd(MATRIX_SPI_CMD_SET_PIXEL, true);
-  MatrixData(data, 5, true);
+  spi_transaction_t t = {
+      .cmd = MATRIX_SPI_CMD_SET_PIXEL,
+      .length = 40,
+  };
+  ESP_ERROR_CHECK(spi_device_transmit(matrix_spi_handle, &t));
 }
 #endif  // defined(USE_MATRIX_BITBANG) && USE_MATRIX_BITBANG

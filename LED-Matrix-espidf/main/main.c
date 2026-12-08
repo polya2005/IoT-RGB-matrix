@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Boonyakorn Thanpanit
+#include <stdio.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "matrix.h"
 
+#define LOG_LOCAL_LEVEL ESP_LOG_DEBUG
 uint8_t matrix_buffer[MATRIX_HEIGHT][MATRIX_WIDTH][3] = {0};
 
 #if USE_MATRIX_BITBANG
@@ -24,7 +26,9 @@ static bool RefreshMatrixTask(gptimer_handle_t timer,
 #endif  // USE_MATRIX_BITBANG
 
 void app_main() {
+  printf("Running...\n");
   MatrixInit();
+  printf("Initialized SPI\n");
 
 #if USE_MATRIX_BITBANG
   // Create a timer to refresh the matrix at regular intervals
